@@ -1,0 +1,375 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111318">
+<title>My Gym Tracker</title>
+<style>
+:root {
+  --bg:#111318; --panel:#1d2129; --muted:#9ca3af;
+  --green:#86efac; --white:#f8fafc; --line:#303642;
+}
+* {box-sizing:border-box}
+body {
+  margin:0; background:var(--bg); color:var(--white);
+  font-family:Arial,sans-serif; padding:20px;
+  padding-bottom:40px;
+}
+header {display:flex;justify-content:space-between;align-items:center}
+h1 {font-size:24px;margin:8px 0}
+h2 {font-size:18px;margin:0 0 14px}
+p {color:var(--muted);font-size:13px}
+.logo {color:var(--green);font-weight:bold;letter-spacing:2px}
+.panel {
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;padding:16px;margin-top:16px;
+}
+.stats {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat {background:#292e38;padding:14px;border-radius:12px}
+.stat strong {display:block;font-size:26px;margin-top:6px}
+small,.muted {color:var(--muted)}
+label {display:block;font-size:13px;margin:13px 0 6px;color:#cbd5e1}
+input,select {
+  width:100%;padding:13px;border-radius:9px;
+  border:1px solid var(--line);background:#11151c;
+  color:white;font-size:16px;min-width:0;
+}
+button {
+  border:0;border-radius:10px;padding:13px 16px;
+  background:var(--green);color:#102018;
+  font-size:14px;font-weight:bold;cursor:pointer;
+}
+button.secondary {background:#353b47;color:white}
+button.danger {background:#482a30;color:#fecaca}
+button:active {opacity:.8}
+.formgrid {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.full {grid-column:1/-1}
+.primary {width:100%;margin-top:16px}
+.entry {
+  padding:13px 0;border-bottom:1px solid var(--line);
+}
+.entry:last-child {border-bottom:0}
+.entrytop {display:flex;justify-content:space-between;gap:8px}
+.entry strong {font-size:15px}
+.tag {color:var(--green);font-size:13px}
+.actions {display:flex;gap:8px;margin-top:12px}
+.actions button {flex:1}
+.tabs {display:flex;gap:8px;margin-top:20px}
+.tabs button {flex:1}
+.tabs button.active {background:var(--green);color:#102018}
+.hidden {display:none}
+.empty {text-align:center;padding:22px;color:var(--muted)}
+footer {text-align:center;margin:25px 0;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">MY GYM LOG</div>
+    <h1>Workout Tracker</h1>
+    <p>Track your strength. Beat your previous performance.</p>
+  </div>
+  <div style="font-size:30px">🏋️</div>
+</header>
+
+<div class="panel stats">
+  <div class="stat">
+    <small>Total entries</small>
+    <strong id="total">0</strong>
+  </div>
+  <div class="stat">
+    <small>Exercises tracked</small>
+    <strong id="exerciseCount">0</strong>
+  </div>
+</div>
+
+<div class="tabs">
+  <button id="logTab" class="active" onclick="showTab('log')">+ Log Workout</button>
+  <button id="historyTab" class="secondary" onclick="showTab('history')">History</button>
+</div>
+
+<section id="logSection" class="panel">
+  <h2>New Workout Entry</h2>
+
+  <label for="date">Workout date</label>
+  <input type="date" id="date">
+
+  <label for="exercise">Exercise</label>
+  <input list="exerciseList" id="exercise"
+    placeholder="Choose or type exercise">
+  <datalist id="exerciseList">
+    <option>Incline Dumbbell Press</option>
+    <option>Pec Fly</option>
+    <option>Lat Pulldown</option>
+    <option>Seated Row</option>
+    <option>Shoulder Press</option>
+    <option>Lateral Raise</option>
+    <option>Leg Press</option>
+    <option>Leg Curl</option>
+    <option>Romanian Deadlift</option>
+    <option>Triceps Pushdown</option>
+    <option>Hammer Curl</option>
+    <option>Biceps Curl</option>
+  </datalist>
+
+  <div class="formgrid">
+    <div>
+      <label for="weight">Weight</label>
+      <input type="number" id="weight" placeholder="e.g. 60" min="0" step="0.5">
+    </div>
+    <div>
+      <label for="unit">Unit</label>
+      <select id="unit">
+        <option value="lb">lb</option>
+        <option value="kg">kg</option>
+      </select>
+    </div>
+    <div>
+      <label for="sets">Sets</label>
+      <input type="number" id="sets" value="1" min="1" max="20">
+    </div>
+    <div>
+      <label for="reps">Reps per set</label>
+      <input type="number" id="reps" placeholder="e.g. 8" min="1" max="100">
+    </div>
+  </div>
+
+  <label for="notes">Notes (optional)</label>
+  <input id="notes" placeholder="e.g. Controlled reps, good form">
+
+  <button class="primary" onclick="addEntry()">SAVE WORKOUT</button>
+  <p>Each entry records one exercise and its sets. You can add more exercises from the same workout date.</p>
+</section>
+
+<section id="historySection" class="panel hidden">
+  <h2>Workout History</h2>
+  <div id="history"></div>
+  <div class="actions">
+    <button class="secondary" onclick="exportData()">Export Backup</button>
+    <button class="secondary" onclick="document.getElementById('importFile').click()">Import Backup</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden onchange="importData(event)">
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Progress Check</h2>
+  <label for="progressExercise">Choose exercise</label>
+  <select id="progressExercise" onchange="showProgress()">
+    <option value="">Select an exercise</option>
+  </select>
+  <div id="progressResult" class="empty">
+    Your exercise progress will appear here.
+  </div>
+</section>
+
+<footer>MY GYM LOG · Your personal training record</footer>
+
+<script>
+const KEY = "myGymTracker_v1";
+let entries = [];
+
+try {
+  entries = JSON.parse(localStorage.getItem(KEY) || "[]");
+  if (!Array.isArray(entries)) entries = [];
+} catch(e) {
+  entries = [];
+}
+
+const $ = id => document.getElementById(id);
+$("date").value = new Date().toLocaleDateString("en-CA");
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(entries));
+  render();
+}
+
+function showTab(tab) {
+  $("logSection").classList.toggle("hidden",tab !== "log");
+  $("historySection").classList.toggle("hidden",tab !== "history");
+  $("logTab").classList.toggle("active",tab === "log");
+  $("historyTab").classList.toggle("active",tab === "history");
+  $("logTab").classList.toggle("secondary",tab !== "log");
+  $("historyTab").classList.toggle("secondary",tab !== "history");
+}
+
+function addEntry() {
+  const date = $("date").value;
+  const exercise = $("exercise").value.trim();
+  const weight = Number($("weight").value);
+  const sets = Number($("sets").value);
+  const reps = Number($("reps").value);
+  const unit = $("unit").value;
+
+  if (!date || !exercise || $("weight").value === "" ||
+      $("reps").value === "" || weight < 0 ||
+      sets < 1 || reps < 1) {
+    alert("Please complete the date, exercise, weight, sets and reps.");
+    return;
+  }
+
+  const previous = entries.filter(e =>
+    e.exercise.toLowerCase() === exercise.toLowerCase() &&
+    e.unit === unit
+  ).sort((a,b) => b.date.localeCompare(a.date))[0];
+
+  const entry = {
+    id: Date.now().toString(),
+    date, exercise, weight, unit, sets, reps,
+    notes: $("notes").value.trim(),
+    previousId: previous ? previous.id : null
+  };
+
+  entries.push(entry);
+  save();
+
+  $("exercise").value = "";
+  $("weight").value = "";
+  $("sets").value = "1";
+  $("reps").value = "";
+  $("notes").value = "";
+
+  alert("Workout saved!");
+}
+
+function render() {
+  $("total").textContent = entries.length;
+  $("exerciseCount").textContent =
+    new Set(entries.map(e => e.exercise.toLowerCase())).size;
+
+  const sorted = [...entries].sort((a,b) =>
+    b.date.localeCompare(a.date) || b.id.localeCompare(a.id)
+  );
+
+  $("history").innerHTML = sorted.length ? sorted.map(e => {
+    const best = entries.some(other =>
+      other.id !== e.id &&
+      other.exercise.toLowerCase() === e.exercise.toLowerCase() &&
+      other.unit === e.unit &&
+      other.weight > e.weight
+    );
+    return `
+      <div class="entry">
+        <div class="entrytop">
+          <strong>${escapeHTML(e.exercise)}</strong>
+          <span class="tag">${escapeHTML(e.date)}</span>
+        </div>
+        <p>${e.weight} ${e.unit} × ${e.reps} reps × ${e.sets} sets</p>
+        ${e.notes ? `<small>${escapeHTML(e.notes)}</small>` : ""}
+        <div class="actions">
+          <button class="secondary" onclick="compare('${e.id}')">Compare</button>
+          <button class="danger" onclick="deleteEntry('${e.id}')">Delete</button>
+        </div>
+      </div>`;
+  }).join("") : '<div class="empty">No workouts recorded yet. Add your first workout!</div>';
+
+  const current = $("progressExercise").value;
+  const exercises = [...new Set(entries.map(e => e.exercise))].sort();
+  $("progressExercise").innerHTML =
+    '<option value="">Select an exercise</option>' +
+    exercises.map(x => `<option value="${escapeHTML(x)}">${escapeHTML(x)}</option>`).join("");
+  if (exercises.includes(current)) $("progressExercise").value = current;
+  showProgress();
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+function deleteEntry(id) {
+  if (!confirm("Delete this workout entry?")) return;
+  entries = entries.filter(e => e.id !== id);
+  save();
+}
+
+function compare(id) {
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  const previous = entries.filter(x =>
+    x.id !== id &&
+    x.exercise.toLowerCase() === e.exercise.toLowerCase() &&
+    x.unit === e.unit &&
+    x.date < e.date
+  ).sort((a,b) => b.date.localeCompare(a.date))[0];
+
+  alert(previous
+    ? `Previous: ${previous.date}\n${previous.weight} ${previous.unit} × ${previous.reps} reps × ${previous.sets} sets\n\nCurrent: ${e.weight} ${e.unit} × ${e.reps} reps × ${e.sets} sets`
+    : "No earlier entry found for this exercise.");
+}
+
+function showProgress() {
+  const name = $("progressExercise").value;
+  const box = $("progressResult");
+  if (!name) {
+    box.textContent = "Your exercise progress will appear here.";
+    return;
+  }
+
+  const list = entries.filter(e =>
+    e.exercise.toLowerCase() === name.toLowerCase()
+  ).sort((a,b) => a.date.localeCompare(b.date));
+
+  if (!list.length) return;
+
+  const latest = list[list.length-1];
+  const best = list.reduce((a,b) => b.weight > a.weight ? b : a);
+
+  box.innerHTML = `
+    <div class="entry">
+      <p>Latest performance</p>
+      <h2>${latest.weight} ${latest.unit} × ${latest.reps} reps</h2>
+      <p>Previous best recorded weight</p>
+      <h2>${best.weight} ${best.unit}</h2>
+      <p>${list.length} total entries recorded</p>
+    </div>`;
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(entries,null,2)], {
+    type:"application/json"
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "my-gym-backup.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!Array.isArray(data) || !data.every(e =>
+        e && typeof e.id === "string" &&
+        typeof e.exercise === "string" &&
+        Number.isFinite(e.weight) &&
+        Number.isFinite(e.sets) &&
+        Number.isFinite(e.reps) &&
+        ["lb","kg"].includes(e.unit)
+      )) throw new Error("Invalid backup");
+      if (!confirm("Replace your current records with this backup?")) return;
+      entries = data;
+      save();
+      alert("Backup imported!");
+    } catch(e) {
+      alert("Invalid backup file.");
+    } finally {
+      event.target.value = "";
+    }
+  };
+  reader.readAsText(file);
+}
+
+render();
+</script>
+</body>
+</html>
